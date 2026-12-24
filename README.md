@@ -68,4 +68,4 @@ Corrections and improvements are welcome: open an issue or send a pull request.
 
 ## 給修改程式的人
 
-全部是靜態檔案，不需要編譯。`words/` 是單字，`audio/` 是發音，依主題和聲音分資料夾。修改 `audio/`、`words/` 以外的檔案後，要把 `sw.js` 裡的 `SHELL` 版本加一，手機才會更新。
+全部是靜態檔案，不需要編譯。`words/` 是單字，`audio/` 是發音，依主題和聲音分資料夾。修改 `audio/` 以外的檔案後，要把 `sw.js` 裡的 `SHELL` 版本加一，已經安裝的 App 回到前景時才會自動更新。改版時請保留 `localStorage` 的 `v3:progress` 和它的格式，否則使用者會看不到原本的進度。

@@ -136,6 +136,7 @@ const home = () => {
   $('#voice').value = SET.voice; $('#rate').value = SET.rate; show();
   $('#set').onclick = () => d.showModal();
   $('#close').onclick = () => d.close();
+  d.onclose = refresh;
   $('#voice').onchange = e => { SET.voice = e.target.value; write('v3:settings', SET); };
   $('#rate').oninput = e => { SET.rate = +e.target.value; show(); write('v3:settings', SET); };
   const note = t => { $('#bk').textContent = t; }, when = read('v3:backup', '');
@@ -336,6 +337,13 @@ const speak = (n, card, next) => {
   };
   return { word, leave: () => stop() };
 };
+
+// A new version starts by itself: looked for whenever the app comes to the front, and shown as soon as no practice or dialog is open.
+let stale = false;
+const refresh = () => { if (stale && !location.hash.startsWith('#p') && !$('dialog[open]')) { stale = false; location.reload(); } };
+if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { stale = true; refresh(); });
+addEventListener('hashchange', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refresh(); navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {}); } });
 
 // Keep the practice screen inside the area above the keyboard.
 const fit = () => { const v = window.visualViewport; if (v) { document.documentElement.style.setProperty('--h', v.height + 'px'); document.body.classList.toggle('kb', v.height < 520); if (document.body.classList.contains('practice')) scrollTo(0, 0); } };
