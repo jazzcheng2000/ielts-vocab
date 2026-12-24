@@ -1,8 +1,13 @@
 'use strict';
 // Opens the app without a connection. Recordings are not handled here: app.js keeps them in the 'audio' cache itself.
-const SHELL = 'shell-3';
+const SHELL = 'shell-4';
 const FILES = ['./', 'style.css', 'app.js', 'speech.js', 'manifest.webmanifest', 'icon-180.png', 'words/index.json'];
-addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); });
+// The word lists are saved here and not by the page, which may load them before this worker is in charge.
+addEventListener('install', e => { skipWaiting(); e.waitUntil((async () => {
+  const c = await caches.open(SHELL); await c.addAll(FILES);
+  const topics = await (await c.match('words/index.json')).json();
+  await c.addAll(topics.filter(t => t.count).map(t => `words/u${String(t.unit).padStart(2, '0')}.json`));
+})()); });
 addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('shell-') && k !== SHELL) await caches.delete(k);
   await clients.claim();
