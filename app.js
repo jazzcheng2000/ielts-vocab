@@ -16,6 +16,40 @@ const st = (n, w) => P['u' + n]?.[w] || {};
 const pass = (n, w, k) => { const u = P['u' + n] ||= {}; const s = u[w] ||= {}; if (!s[k]) { s[k] = today(); write('v3:progress', P); } };
 const learned = (n, w) => { const s = st(n, w); return !!(s.k && s.s && s.p); };
 
+// ============ backup ============
+// Hands a file to the share sheet (Save to Files, AirDrop…), or downloads it. False when the person cancels.
+const backup = async () => {
+  const text = JSON.stringify({ app: 'ielts-vocab', version: 1, saved: today(), progress: P, settings: SET });
+  const file = new File([text], `ielts-vocab-${today()}.json`, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return true; }
+    catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return true;
+};
+// Adds a backup to the progress on this phone. Only words the app knows and real dates are taken from the file.
+const restore = async text => {
+  const b = JSON.parse(text);
+  if (b?.app !== 'ielts-vocab' || !b.progress || typeof b.progress !== 'object') throw new Error('not a backup');
+  for (const t of TOPICS.filter(t => t.count)) {
+    const from = b.progress['u' + t.unit];
+    if (!from) continue;
+    for (const { word } of await load(t.unit)) for (const k of ['k', 's', 'p']) {
+      const day = from[word]?.[k];
+      if (!/^\d{4}-\d\d-\d\d$/.test(day)) continue;
+      const s = (P['u' + t.unit] ||= {})[word] ||= {};
+      if (!s[k] || day < s[k]) s[k] = day;
+    }
+  }
+  write('v3:progress', P);
+  const { voice, rate } = b.settings || {};
+  if (['bf_isabella', 'bm_fable'].includes(voice)) SET.voice = voice;
+  if (rate >= 0.7 && rate <= 1.3) SET.rate = +rate;
+  write('v3:settings', SET);
+};
+
 // ============ words ============
 let TOPICS = [];
 const WORDS = {};
@@ -80,7 +114,7 @@ const home = () => {
   const last = TOPICS.find(t => t.unit === read('v3:last', 0) && t.count);
   const at = last && count(last) < last.count ? last : TOPICS.find(t => t.count && count(t) < t.count);
   app.innerHTML = `
-  <header class="top"><h1>IELTS Vocab</h1><button class="icon" id="set" aria-label="Audio settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header>
+  <header class="top"><h1>IELTS Vocab</h1><button class="icon" id="set" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header>
   <main>
     ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="tip">Install first: in Safari, tap ≡ by the address (or ⋯), then Share, then Add to Home Screen. Progress made here does not carry over.</p>' : ''}
     <section class="hero"><p><b>${got}</b><span>/ ${total} words learned</span></p>${meter(got, total, 30)}
@@ -89,9 +123,14 @@ const home = () => {
       ? `<li><a href="#t/${t.unit}"><span class="n">${String(t.unit).padStart(2, '0')}</span><span class="t"><b>${esc(t.en)}</b></span><span class="c">${count(t)}/${t.count}</span>${meter(count(t), t.count, 20)}</a></li>`
       : `<li class="off"><span class="n">${String(t.unit).padStart(2, '0')}</span><span class="t"><b>${esc(t.en)}</b></span><span class="c">Soon</span></li>`).join('')}</ul>
   </main>
-  <dialog id="dlg"><h2>Audio settings</h2>
+  <dialog id="dlg"><h2>Settings</h2>
     <label>Voice<select id="voice"><option value="bf_isabella">Isabella, British female</option><option value="bm_fable">Fable, British male</option></select></label>
     <label>Speed <output id="ro"></output><input id="rate" type="range" min="0.7" max="1.3" step="0.1"></label>
+    <h3>Progress</h3>
+    <p class="note">Back up saves your progress as a file. Restore adds a backup to this phone and never removes what you have learned.</p>
+    <div class="pair"><button class="btn" id="backup">Back up</button><button class="btn" id="restore">Restore</button></div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <p class="note" id="bk" role="status"></p>
     <button class="btn primary" id="close">Done</button></dialog>`;
   const d = $('#dlg'), show = () => { $('#ro').textContent = SET.rate.toFixed(1) + '×'; };
   $('#voice').value = SET.voice; $('#rate').value = SET.rate; show();
@@ -99,6 +138,19 @@ const home = () => {
   $('#close').onclick = () => d.close();
   $('#voice').onchange = e => { SET.voice = e.target.value; write('v3:settings', SET); };
   $('#rate').oninput = e => { SET.rate = +e.target.value; show(); write('v3:settings', SET); };
+  const note = t => { $('#bk').textContent = t; }, when = read('v3:backup', '');
+  note(when ? `Last backup: ${when}` : 'No backup yet.');
+  $('#backup').onclick = async () => {
+    try { if (await backup()) { write('v3:backup', today()); note(`Last backup: ${today()}`); } }
+    catch { note('The backup file could not be made. Try again.'); }
+  };
+  $('#restore').onclick = () => $('#file').click();
+  $('#file').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { await restore(await f.text()); } catch { note('This is not an IELTS Vocab backup. Nothing was changed.'); return; }
+    d.close(); home(); toast('Progress restored.');
+  };
 };
 
 const DAY = {};
