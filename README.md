@@ -40,6 +40,23 @@ A home-screen web app for IELTS vocabulary: 33 topics, 1,980 words, British pron
 - 錄音比較時，錄音只暫存在手機裡，不會上傳。
 - 如果使用瀏覽器的語音辨識，聲音可能會由瀏覽器廠商（例如 Apple）處理。
 
+## 歡迎一起修改
+
+歡迎幫忙改進這個 App，例如：
+
+- 發音怪、音標錯，或字尾被切掉
+- 中文意思或例句不自然
+- 在 iPhone 上操作不順，或畫面跑掉
+- 想新增單字、主題或功能
+
+**回報問題**：到 [Issues](https://github.com/jazzcheng2000/ielts-vocab/issues) 開一則，寫下主題、單字、用的是女聲還是男聲，以及哪裡不對。
+
+**直接修改**：Fork 這個專案，改好後送出 Pull request，並說明改了什麼、為什麼。
+
+Issues 和 Pull request 都是公開的，請不要放個人資料。
+
+Corrections and improvements are welcome: open an issue or send a pull request.
+
 ## 給修改程式的人
 
 全部是靜態檔案，不需要編譯。`words/` 是單字，`audio/` 是發音，依主題和聲音分資料夾。修改 `audio/`、`words/` 以外的檔案後，要把 `sw.js` 裡的 `SHELL` 版本加一，手機才會更新。
