@@ -82,7 +82,7 @@ const home = () => {
   app.innerHTML = `
   <header class="top"><h1>IELTS Vocab</h1><button class="icon" id="set" aria-label="Audio settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg></button></header>
   <main>
-    ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="tip">Install first: tap Share in Safari, then Add to Home Screen. Progress made here does not carry over.</p>' : ''}
+    ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? '<p class="tip">Install first: in Safari, tap ≡ by the address (or ⋯), then Share, then Add to Home Screen. Progress made here does not carry over.</p>' : ''}
     <section class="hero"><p><b>${got}</b><span>/ ${total} words learned</span></p>${meter(got, total, 30)}
       ${at ? `<a class="btn primary" href="#t/${at.unit}">${count(at) || at === last ? 'Continue' : 'Start'}: ${esc(at.en)}</a>` : ''}</section>
     <ul class="topics">${TOPICS.map(t => t.count

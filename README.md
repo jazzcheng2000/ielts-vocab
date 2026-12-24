@@ -19,7 +19,7 @@ A home-screen web app for IELTS vocabulary: 33 topics, 1,980 words, British pron
 ## 安裝到 iPhone
 
 1. 用 Safari 打開 App 網址。
-2. 按「分享」，選「加入主畫面」。
+2. 按「分享」，選「加入主畫面」。看不到「分享」時，iOS 27 請點網址左邊的「≡」，iOS 26 請點「⋯」，裡面就有。
 3. 從主畫面的圖示打開。第一次用 Speak 時，請允許使用麥克風。
 
 有網路時打開一個主題，等畫面顯示 `Audio saved. Works offline.`，之後沒有網路也能練那個主題。右上角的設定可以切換女聲、男聲和語速。
