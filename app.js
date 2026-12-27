@@ -63,7 +63,7 @@ const clip = (n, v, kind) => `audio/u${String(n).padStart(2, '0')}/${SET.voice}/
 const CLIPS = new Map();
 let keeping = '';
 const keepAudio = async n => {
-  const urls = WORDS[n].flatMap(v => [clip(n, v, 'w'), clip(n, v, 'e')]), id = n + SET.voice, box = $('#off');
+  const urls = WORDS[n].flatMap(v => [clip(n, v, 'w'), clip(n, v, 'e'), ...(v.alt ? [clip(n, v, 'x')] : [])]), id = n + SET.voice, box = $('#off');
   const tell = t => { const el = $('#off'); if (el && keeping === id) el.textContent = t; };
   keeping = id;
   if (urls.every(u => CLIPS.has(u))) return tell('Audio saved. Works offline.');
@@ -91,6 +91,9 @@ const say = (n, v, kind = 'w', slow = false) => {
   player.defaultPlaybackRate = player.playbackRate = SET.rate * (slow ? 0.7 : 1);
   player.play().catch(e => { if (e.name === 'NotSupportedError') toast('This recording could not be loaded.'); });
 };
+
+// graduate (v.) and graduate (n.) sound different: one more button plays the other one.
+const other = v => v.alt ? `<button class="play alt" id="px" aria-label="Play ${esc(v.word)} as ${esc(v.alt.pos)}"><span>▶ ${esc(v.alt.pos)}</span> <span class="ipa">${esc(v.alt.ipa)}</span> <span>${esc(v.alt.zh)}</span></button>` : '';
 
 // ============ pages ============
 const meter = (done, total, cells = total) => `<i class="meter" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < Math.round(done / total * cells) || (i === 0 && done) ? 'y' : ''}"></i>`).join('')}</i>`;
@@ -203,7 +206,7 @@ const know = (n, card, next) => {
     <div class="face" id="face">${en || open
       ? `<p class="word">${esc(v.word)}</p><p class="ipa">${esc(v.ipa)} ${esc(v.pos)}</p><button class="play" id="pw">▶ Listen</button>`
       : `<p class="zh">${esc(v.zh)}</p><p class="ipa">${esc(v.pos)}</p><p class="hint">Think of the English word, then flip</p>`}
-      ${open ? `<p class="zh">${esc(v.zh)}</p><div class="col">${v.collocation.split('; ').map((c, i) => `<p>${esc(c)}<br><small>${esc(v.collocation_zh.split('; ')[i] || '')}</small></p>`).join('')}</div>
+      ${open ? `<p class="zh">${esc(v.zh)}</p>${other(v)}<div class="col">${v.collocation.split('; ').map((c, i) => `<p>${esc(c)}<br><small>${esc(v.collocation_zh.split('; ')[i] || '')}</small></p>`).join('')}</div>
       <p class="ex">${esc(v.example)}<br><small>${esc(v.example_zh)}</small></p><button class="play" id="pe">▶ Example</button>` : ''}</div>
     <div class="acts">${open ? '<button class="btn" id="no">Not yet</button><button class="btn primary" id="yes">Got it</button>' : '<button class="btn primary" id="flip">Flip</button>'}</div>`;
     $('#de').onclick = () => { dir = 'en'; draw(v, false); };
@@ -211,6 +214,7 @@ const know = (n, card, next) => {
     if ($('#pw')) $('#pw').onclick = e => { e.stopPropagation(); say(n, v); };
     if (open) {
       $('#pe').onclick = () => say(n, v, 'e');
+      if (v.alt) $('#px').onclick = () => say(n, v, 'x');
       $('#no').onclick = () => next(true);
       $('#yes').onclick = () => { pass(n, v.word, 'k'); next(); };
     } else $('#flip').onclick = $('#face').onclick = () => draw(v, true);
@@ -272,7 +276,7 @@ const speak = (n, card, next) => {
     let timer, cap, mine;
     const main = { hear: '● Start speaking', record: '● Record', self: '' }[how];
     card.innerHTML = `<div class="face"><p class="word">${esc(v.word)}</p><p class="ipa">${esc(v.ipa)} ${esc(v.pos)}</p><p class="zh">${esc(v.zh)}</p>
-      <div class="row"><button class="play" id="pw">▶ Listen</button><button class="play" id="ps">Slow</button><button class="play" id="me" hidden>▶ Mine</button></div>
+      <div class="row"><button class="play" id="pw">▶ Listen</button><button class="play" id="ps">Slow</button><button class="play" id="me" hidden>▶ Mine</button></div>${other(v)}
       <div id="heard" class="hint" aria-live="polite">${{ hear: 'Tap the button and say the word', record: 'Listen first, then record yourself and compare', self: 'Listen, repeat 3 times, then judge for yourself' }[how]}</div></div>
       <div class="acts">${main ? `<button class="btn primary wide" id="mic">${main}</button>` : ''}<button class="btn" id="skip">Skip</button><button class="btn ${main ? '' : 'primary'}" id="self">I said it well</button></div>`;
     const h = $('#heard'), b = $('#mic');
@@ -281,6 +285,7 @@ const speak = (n, card, next) => {
     leave = () => stop();
     $('#pw').onclick = () => { halt(); say(n, v); };
     $('#ps').onclick = () => { halt(); say(n, v, 'w', true); };
+    if (v.alt) $('#px').onclick = () => { halt(); say(n, v, 'x'); };
     $('#skip').onclick = () => { stop(); next(true); };
     $('#self').onclick = () => { stop(); pass(n, v.word, 'p'); next(); };
     const lower = (to, why) => { how = to; stop(); word(v); toast(why); };

@@ -16,6 +16,8 @@ A home-screen web app for IELTS vocabulary: 33 topics, 1,980 words, British pron
 
 共 33 個主題，每個主題 60 字，分成 5 天，每天 12 字。
 
+有 40 個字換了詞性，發音也會不同，例如 graduate 當動詞和當名詞。這些字會多一個按鈕，可以聽另一種發音。
+
 ## 安裝到 iPhone
 
 1. 用 Safari 打開 App 網址。
