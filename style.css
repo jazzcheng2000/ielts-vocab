@@ -43,9 +43,14 @@ main{padding:20px 16px calc(env(safe-area-inset-bottom) + 32px);max-width:640px;
 .stages b{font-size:23px;line-height:1.5;color:var(--beam)}.stages span{line-height:1.3;min-height:2.6em;font-size:13px;color:var(--muted)}.stages em{font-style:normal;margin:6px 0 8px}
 .stages .meter{width:100%}.stages .full{border-color:var(--ok)}.stages .full b,.stages .full em{color:var(--ok)}
 .words li{border-top:1px solid var(--line)}
-.words button{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 0;border:0;background:none;text-align:left}
+.words a{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 0;border:0;background:none;text-align:left}
 .words .zh{font-size:15px;font-weight:400}.words .ipa{font-size:13px}
 .dots{display:flex;gap:3px}.dots i{width:6px;height:16px;background:var(--line)}.dots .y{background:var(--ok)}
+.entry .word{margin-top:4px;text-align:left}.entry .row{justify-content:start;margin-top:14px}.entry p.zh{margin-top:4px}
+.entry h2{font-size:15px;font-weight:600;color:var(--beam);margin:28px 0 8px}.entry .ex{margin-bottom:12px}.entry .acts{margin-top:32px}.btn.off{opacity:.35}
+.forms li{border-top:1px solid var(--line)}.forms li:last-child{border-bottom:1px solid var(--line)}
+.forms button{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:center;width:100%;min-height:60px;padding:8px 0;border:0;background:none;text-align:left}
+.forms i{color:var(--beam);font-style:normal}.forms .zh{font-size:15px;font-weight:400}.forms .ipa{font-size:13px}.forms button:active,.words a:active{opacity:.7}
 /* practice fills the space above the keyboard; buttons stay under the thumb */
 .practice{overflow:hidden}
 .practice #app{height:var(--h);display:flex;flex-direction:column}

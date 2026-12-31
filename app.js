@@ -58,12 +58,13 @@ const pick = (ws, day) => day ? ws.filter(v => v.day === day) : ws;
 
 // ============ recorded British audio ============
 const player = new Audio();
-const clip = (n, v, kind) => `audio/u${String(n).padStart(2, '0')}/${SET.voice}/${kind}-${slug(v.word)}.mp3`;
+// kind: w = word, e = example, x = as another part of speech; or the place of a related word, such as forms/literate
+const clip = (n, v, kind) => kind.includes('/') ? `audio/${kind.replace('/', `/${SET.voice}/`)}.mp3` : `audio/u${String(n).padStart(2, '0')}/${SET.voice}/${kind}-${slug(v.word)}.mp3`;
 // Opening a topic saves its recordings on the phone, so they play at once and without a connection.
 const CLIPS = new Map();
 let keeping = '';
 const keepAudio = async n => {
-  const urls = WORDS[n].flatMap(v => [clip(n, v, 'w'), clip(n, v, 'e'), ...(v.alt ? [clip(n, v, 'x')] : [])]), id = n + SET.voice, box = $('#off');
+  const urls = [...new Set(WORDS[n].flatMap(v => [clip(n, v, 'w'), clip(n, v, 'e'), ...(v.alt ? [clip(n, v, 'x')] : []), ...(v.forms || []).map(f => clip(n, v, f.a))]))], id = n + SET.voice, box = $('#off');
   const tell = t => { const el = $('#off'); if (el && keeping === id) el.textContent = t; };
   keeping = id;
   if (urls.every(u => CLIPS.has(u))) return tell('Audio saved. Works offline.');
@@ -95,20 +96,25 @@ const say = (n, v, kind = 'w', slow = false) => {
 // graduate (v.) and graduate (n.) sound different: one more button plays the other one.
 const other = v => v.alt ? `<button class="play alt" id="px" aria-label="Play ${esc(v.word)} as ${esc(v.alt.pos)}"><span>▶ ${esc(v.alt.pos)}</span> <span class="ipa">${esc(v.alt.ipa)}</span> <span>${esc(v.alt.zh)}</span></button>` : '';
 
+const colls = v => v.collocation.split('; ').map((c, i) => `<p>${esc(c)}<br><small>${esc(v.collocation_zh.split('; ')[i] || '')}</small></p>`).join('');
+
 // ============ pages ============
 const meter = (done, total, cells = total) => `<i class="meter" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < Math.round(done / total * cells) || (i === 0 && done) ? 'y' : ''}"></i>`).join('')}</i>`;
 const STAGES = [['k', 'know', 'Recall', 'Know the meaning'], ['s', 'spell', 'Spell', 'Type what you hear'], ['p', 'say', 'Speak', 'Say it aloud']];
-let leave = null;
+let leave = null, at = null;
 const go = h => { location.hash = h; };
 const route = async () => {
   leave?.(); leave = null; player.pause();
   const [page, n, day, mode] = location.hash.slice(1).split('/');
   try {
-    if (page === 't' || page === 'p') await load(+n);
+    if (page === 't' || page === 'p' || page === 'w') await load(+n);
   } catch { app.innerHTML = '<p class="empty">This topic could not be loaded.</p><p class="empty"><a href="#">All topics</a></p>'; return; }
   document.body.classList.toggle('practice', page === 'p');
-  if (page === 't') topic(+n); else if (page === 'p') practice(+n, +day, mode); else home();
-  scrollTo(0, 0);
+  const v = page === 'w' && WORDS[+n].find(v => slug(v.word) === day);
+  if (v) wordPage(+n, v); else if (page === 't' || page === 'w') topic(+n); else if (page === 'p') practice(+n, +day, mode); else home();
+  // back from a word: the list is where it was left
+  scrollTo(0, page === 't' && at?.n === +n ? at.y : 0);
+  if (page !== 'w') at = null;
 };
 
 const count = t => Object.values(P['u' + t.unit] || {}).filter(s => s.k && s.s && s.p).length;
@@ -169,11 +175,32 @@ const topic = n => {
     <div class="days" role="group" aria-label="Choose a day">${[1, 2, 3, 4, 5, 0].map(d => `<button data-d="${d}" aria-pressed="${d === day}">${d ? 'Day ' + d : 'All'}</button>`).join('')}</div>
     <div class="stages">${STAGES.map(([k, m, l, s]) => { const c = set.filter(v => st(n, v.word)[k]).length; return `<a href="#p/${n}/${day}/${m}" class="${c === set.length ? 'full' : ''}"><b>${l}</b><span>${s}</span><em>${c}/${set.length}</em>${meter(c, set.length, 6)}</a>`; }).join('')}</div>
     <p class="hint" id="off"></p>
-    <ul class="words">${set.map((v, i) => { const s = st(n, v.word); return `<li><button data-i="${i}" aria-label="Play ${esc(v.word)}"><span><b>${esc(v.word)}</b> <small>${esc(v.pos)}</small><br><span class="ipa">${esc(v.ipa)}</span></span><span class="zh">${esc(v.zh)}</span><span class="dots" role="img" aria-label="Recall ${s.k ? 'passed' : 'not yet'}, Spell ${s.s ? 'passed' : 'not yet'}, Speak ${s.p ? 'passed' : 'not yet'}">${['k', 's', 'p'].map(k => `<i class="${s[k] ? 'y' : ''}"></i>`).join('')}</span></button></li>`; }).join('')}</ul>
+    <ul class="words">${set.map(v => { const s = st(n, v.word); return `<li><a href="#w/${n}/${slug(v.word)}"><span><b>${esc(v.word)}</b> <small>${esc(v.pos)}</small><br><span class="ipa">${esc(v.ipa)}</span></span><span class="zh">${esc(v.zh)}</span><span class="dots" role="img" aria-label="Recall ${s.k ? 'passed' : 'not yet'}, Spell ${s.s ? 'passed' : 'not yet'}, Speak ${s.p ? 'passed' : 'not yet'}">${['k', 's', 'p'].map(k => `<i class="${s[k] ? 'y' : ''}"></i>`).join('')}</span></a></li>`; }).join('')}</ul>
   </main>`;
   keepAudio(n);
   app.querySelectorAll('.days button').forEach(b => b.onclick = () => { DAY[n] = +b.dataset.d; topic(n); });
-  app.querySelectorAll('.words button').forEach(b => b.onclick = () => say(n, set[+b.dataset.i]));
+  app.querySelectorAll('.words a').forEach(a => a.onclick = () => { at = { n, y: scrollY }; });
+};
+
+// One word with everything about it. Nothing plays until a button is tapped.
+const wordPage = (n, v) => {
+  const day = DAY[n] ?? v.day, set = pick(WORDS[n], day), i = set.indexOf(v);
+  const link = (x, label) => x ? `<a class="btn" href="#w/${n}/${slug(x.word)}" data-step>${label}</a>` : `<span class="btn off">${label}</span>`;
+  const forms = [...(v.alt ? [{ word: v.word, ...v.alt, a: 'x' }] : []), ...(v.forms || [])];
+  app.innerHTML = `
+  <header class="top"><a class="back" href="#t/${n}" aria-label="Back to the list">‹</a><h1>${esc(TOPICS.find(t => t.unit === n).en)}</h1>${i < 0 ? '' : `<span class="pos">${i + 1}/${set.length}</span>`}</header>
+  <main class="entry">
+    <p class="word">${esc(v.word)}</p><p class="ipa">${esc(v.ipa)} ${esc(v.pos)}</p><p class="zh">${esc(v.zh)}</p>
+    <div class="row"><button class="play" id="pw">▶ Listen</button><button class="play" id="ps">Slow</button></div>
+    ${forms.length ? `<h2>Other forms</h2><ul class="forms">${forms.map((f, k) => `<li><button data-k="${k}" aria-label="Play ${esc(f.word)}, ${esc(f.pos)}"><i aria-hidden="true">▶</i><span><b>${esc(f.word)}</b> <small>${esc(f.pos)}</small><br><span class="ipa">${esc(f.ipa)}</span></span><span class="zh">${esc(f.zh)}</span></button></li>`).join('')}</ul>` : ''}
+    <h2>Collocations</h2><div class="col">${colls(v)}</div>
+    <h2>Example</h2><p class="ex">${esc(v.example)}<br><small>${esc(v.example_zh)}</small></p><button class="play" id="pe">▶ Example</button>
+    <div class="acts">${i < 0 ? '' : link(set[i - 1], '‹ Previous') + link(set[i + 1], 'Next ›')}</div>
+  </main>`;
+  $('#pw').onclick = () => say(n, v); $('#ps').onclick = () => say(n, v, 'w', true); $('#pe').onclick = () => say(n, v, 'e');
+  app.querySelectorAll('.forms button').forEach(b => b.onclick = () => say(n, v, forms[+b.dataset.k].a));
+  // stepping through words is one visit: the phone's own Back goes to the list
+  app.querySelectorAll('[data-step]').forEach(a => a.onclick = e => { e.preventDefault(); location.replace(a.href); });
 };
 
 let dir = 'en';
@@ -206,7 +233,7 @@ const know = (n, card, next) => {
     <div class="face" id="face">${en || open
       ? `<p class="word">${esc(v.word)}</p><p class="ipa">${esc(v.ipa)} ${esc(v.pos)}</p><button class="play" id="pw">▶ Listen</button>`
       : `<p class="zh">${esc(v.zh)}</p><p class="ipa">${esc(v.pos)}</p><p class="hint">Think of the English word, then flip</p>`}
-      ${open ? `<p class="zh">${esc(v.zh)}</p>${other(v)}<div class="col">${v.collocation.split('; ').map((c, i) => `<p>${esc(c)}<br><small>${esc(v.collocation_zh.split('; ')[i] || '')}</small></p>`).join('')}</div>
+      ${open ? `<p class="zh">${esc(v.zh)}</p>${other(v)}<div class="col">${colls(v)}</div>
       <p class="ex">${esc(v.example)}<br><small>${esc(v.example_zh)}</small></p><button class="play" id="pe">▶ Example</button>` : ''}</div>
     <div class="acts">${open ? '<button class="btn" id="no">Not yet</button><button class="btn primary" id="yes">Got it</button>' : '<button class="btn primary" id="flip">Flip</button>'}</div>`;
     $('#de').onclick = () => { dir = 'en'; draw(v, false); };

@@ -1,6 +1,6 @@
 'use strict';
 // Opens the app without a connection. Recordings are not handled here: app.js keeps them in the 'audio' cache itself.
-const SHELL = 'shell-8';
+const SHELL = 'shell-9';
 const FILES = ['./', 'style.css', 'app.js', 'speech.js', 'manifest.webmanifest', 'icon-180.png', 'words/index.json'];
 // The word lists are saved here and not by the page, which may load them before this worker is in charge.
 addEventListener('install', e => { skipWaiting(); e.waitUntil((async () => {

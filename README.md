@@ -16,7 +16,9 @@ A home-screen web app for IELTS vocabulary: 33 topics, 1,980 words, British pron
 
 共 33 個主題，每個主題 60 字，分成 5 天，每天 12 字。
 
-有 40 個字換了詞性，發音也會不同，例如 graduate 當動詞和當名詞。這些字會多一個按鈕，可以聽另一種發音。
+點主題裡的單字，會打開它的內容頁：中文、其他詞性（例如 literacy → literate）、搭配詞和例句，每一個都能聽發音。片語和沒有常用變化的字，不會有「其他詞性」。
+
+有 40 個字換了詞性，發音也會不同，例如 graduate 當動詞和當名詞。練習時這些字會多一個按鈕，可以聽另一種發音。
 
 ## 安裝到 iPhone
 
@@ -70,4 +72,4 @@ Corrections and improvements are welcome: open an issue or send a pull request.
 
 ## 給修改程式的人
 
-全部是靜態檔案，不需要編譯。`words/` 是單字，`audio/` 是發音，依主題和聲音分資料夾。修改 `audio/` 以外的檔案後，要把 `sw.js` 裡的 `SHELL` 版本加一，已經安裝的 App 回到前景時才會自動更新。改版時請保留 `localStorage` 的 `v3:progress` 和它的格式，否則使用者會看不到原本的進度。
+全部是靜態檔案，不需要編譯。`words/` 是單字，`audio/` 是發音，依主題和聲音分資料夾，`audio/forms/` 是其他詞性的發音。修改 `audio/` 以外的檔案後，要把 `sw.js` 裡的 `SHELL` 版本加一，已經安裝的 App 回到前景時才會自動更新。改版時請保留 `localStorage` 的 `v3:progress` 和它的格式，否則使用者會看不到原本的進度。
